@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fiverefresher — Auto-Refresh Your Fiverr App</title>
+  <meta name="description" content="Automatically force-stop and relaunch the Fiverr app at random intervals. Stay visible, get more orders.">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Fiverefresher — Auto-Refresh Your Fiverr App">
+  <meta property="og:description" content="Automatically force-stop and relaunch the Fiverr app at random intervals. Stay visible, get more orders.">
+  <meta property="og:url" content="https://fiverefresher.com">
+  <meta property="og:site_name" content="Fiverefresher">
+  <meta property="og:locale" content="en_US">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Fiverefresher — Auto-Refresh Your Fiverr App">
+  <meta name="twitter:description" content="Automatically force-stop and relaunch the Fiverr app at random intervals. Stay visible, get more orders.">
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%231DBF73' d='M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* ─── Reset & Base ────────────────────────────────────── */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #09090B;
+      --surface: #18181B;
+      --surface2: #1F1F23;
+      --border: #27272A;
+      --border-subtle: #1C1C1F;
+      --text: #E4E4E7;
+      --text-muted: #A1A1AA;
+      --text-dim: #71717A;
+      --green: #1DBF73;
+      --green-dark: #15A060;
+      --green-glow: rgba(29, 191, 115, 0.15);
+      --green-glow2: rgba(29, 191, 115, 0.06);
+      --white: #FAFAFA;
+      --radius: 14px;
+      --radius-sm: 8px;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    img { display: block; max-width: 100%; }
+
+    /* ─── Utility ─────────────────────────────────────────── */
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+    /* ─── Animated Background ─────────────────────────────── */
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background-image:
+        radial-gradient(circle at 20% 20%, var(--green-glow2) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, var(--green-glow2) 0%, transparent 50%);
+      background-size: 100% 100%;
+      pointer-events: none;
+    }
+    .bg-grid::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(var(--border-subtle) 1px, transparent 1px),
+                        linear-gradient(90deg, var(--border-subtle) 1px, transparent 1px);
+      background-size: 64px 64px;
+      opacity: 0.3;
+      mask-image: radial-gradient(ellipse at center, black 20%, transparent 70%);
+      -webkit-mask-image: radial-gradient(ellipse at center, black 20%, transparent 70%);
+    }
+
+    /* ─── Nav ─────────────────────────────────────────────── */
+    nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      padding: 16px 0;
+      transition: background 0.3s, backdrop-filter 0.3s, border-color 0.3s;
+      border-bottom: 1px solid transparent;
+    }
+    nav.scrolled {
+      background: rgba(9, 9, 11, 0.85);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom-color: var(--border);
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 18px;
+      color: var(--text);
+      letter-spacing: -0.5px;
+    }
+    .nav-brand svg { width: 28px; height: 28px; }
+    .nav-links { display: flex; align-items: center; gap: 32px; }
+    .nav-links a {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 20px;
+      background: var(--green);
+      color: var(--white);
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+      cursor: pointer;
+      border: none;
+    }
+    .nav-cta:hover {
+      background: var(--green-dark);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 20px var(--green-glow);
+    }
+
+    .mobile-toggle {
+      display: none;
+      background: none;
+      border: none;
+      color: var(--text);
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    /* ─── Hero ────────────────────────────────────────────── */
+    .hero {
+      position: relative;
+      z-index: 1;
+      padding: 160px 0 100px;
+      text-align: center;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      background: var(--green-glow);
+      border: 1px solid rgba(29, 191, 115, 0.2);
+      border-radius: 100px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--green);
+      margin-bottom: 28px;
+    }
+    .hero-badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse-dot 2s infinite;
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(1.3); }
+    }
+    .hero h1 {
+      font-size: clamp(40px, 7vw, 72px);
+      font-weight: 800;
+      letter-spacing: -2px;
+      line-height: 1.05;
+      margin-bottom: 20px;
+    }
+    .hero h1 .green { color: var(--green); }
+    .hero-sub {
+      font-size: clamp(16px, 2.2vw, 20px);
+      color: var(--text-muted);
+      max-width: 560px;
+      margin: 0 auto 40px;
+      line-height: 1.6;
+    }
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 32px;
+      background: var(--green);
+      color: var(--white);
+      font-size: 15px;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--green-dark);
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-primary::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, transparent 50%);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px var(--green-glow), 0 2px 8px var(--green-glow);
+    }
+    .btn-primary:hover::before { opacity: 1; }
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 32px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-secondary:hover {
+      background: var(--surface2);
+      border-color: var(--text-dim);
+      transform: translateY(-1px);
+    }
+
+    .hero-visual {
+      position: relative;
+      margin-top: 64px;
+      max-width: 380px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .phone-mockup {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 16px;
+      box-shadow:
+        0 0 0 1px var(--border-subtle),
+        0 20px 60px rgba(0,0,0,0.5),
+        0 0 120px var(--green-glow2);
+    }
+    .phone-screen {
+      background: var(--bg);
+      border-radius: 20px;
+      overflow: hidden;
+      padding: 24px 20px;
+    }
+    .phone-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .phone-logo-ring {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 2px solid var(--green-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .phone-logo-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+    .phone-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .phone-input-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .phone-input-group { flex: 1; }
+    .phone-input-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-dim);
+      letter-spacing: 1.5px;
+      margin-bottom: 6px;
+    }
+    .phone-input {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .phone-input-val {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+      font-family: 'SF Mono', 'Fira Code', monospace;
+    }
+    .phone-input-unit {
+      font-size: 11px;
+      color: var(--text-dim);
+      font-weight: 600;
+    }
+    .phone-start-btn {
+      background: var(--green);
+      border: 1px solid var(--green-dark);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--white);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      margin-bottom: 20px;
+    }
+    .phone-start-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--white);
+    }
+    .phone-status {
+      background: rgba(29, 191, 115, 0.06);
+      border: 1px solid rgba(29, 191, 115, 0.15);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .phone-status-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .phone-status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse-dot 2s infinite;
+    }
+    .phone-status-text {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--green);
+    }
+    .phone-countdown {
+      text-align: center;
+      padding: 8px 0 4px;
+    }
+    .phone-countdown-time {
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--text);
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      letter-spacing: 2px;
+    }
+    .phone-countdown-sub {
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 1.5px;
+      margin-top: 2px;
+    }
+
+    /* ─── Logos / Social Proof ────────────────────────────── */
+    .social-proof {
+      position: relative;
+      z-index: 1;
+      padding: 60px 0;
+      text-align: center;
+    }
+    .social-proof p {
+      font-size: 13px;
+      color: var(--text-dim);
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      margin-bottom: 24px;
+    }
+    .proof-stats {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 48px;
+      flex-wrap: wrap;
+    }
+    .proof-stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .proof-stat-num {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--green);
+      letter-spacing: -1px;
+    }
+    .proof-stat-label {
+      font-size: 12px;
+      color: var(--text-dim);
+      font-weight: 500;
+    }
+
+    /* ─── Features ────────────────────────────────────────── */
+    .features {
+      position: relative;
+      z-index: 1;
+      padding: 80px 0;
+    }
+    .section-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--green);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .section-label::before {
+      content: '';
+      width: 12px;
+      height: 2px;
+      background: var(--green);
+      border-radius: 1px;
+    }
+    .section-title {
+      font-size: clamp(28px, 4vw, 40px);
+      font-weight: 800;
+      letter-spacing: -1.5px;
+      line-height: 1.15;
+      margin-bottom: 12px;
+    }
+    .section-desc {
+      font-size: 16px;
+      color: var(--text-muted);
+      max-width: 520px;
+      margin-bottom: 48px;
+      line-height: 1.6;
+    }
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+    .feature-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--green), transparent);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .feature-card:hover {
+      border-color: rgba(29, 191, 115, 0.3);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(0,0,0,0.3), 0 0 40px var(--green-glow2);
+    }
+    .feature-card:hover::before { opacity: 1; }
+    .feature-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--green-glow);
+      border: 1px solid rgba(29, 191, 115, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+      color: var(--green);
+    }
+    .feature-icon svg { width: 20px; height: 20px; }
+    .feature-card h3 {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 8px;
+      letter-spacing: -0.2px;
+    }
+    .feature-card p {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    /* ─── How It Works ────────────────────────────────────── */
+    .how-it-works {
+      position: relative;
+      z-index: 1;
+      padding: 80px 0;
+    }
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      position: relative;
+    }
+    .steps-grid::before {
+      content: '';
+      position: absolute;
+      top: 36px;
+      left: 16.66%;
+      right: 16.66%;
+      height: 2px;
+      background: linear-gradient(90deg, var(--green), var(--border), var(--green));
+      opacity: 0.4;
+    }
+    .step-card {
+      text-align: center;
+      position: relative;
+    }
+    .step-number {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--bg);
+      border: 2px solid var(--green);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--green);
+      margin-bottom: 16px;
+      position: relative;
+      z-index: 2;
+    }
+    .step-card h3 {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+    .step-card p {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.55;
+      max-width: 260px;
+      margin: 0 auto;
+    }
+
+    /* ─── Permissions ─────────────────────────────────────── */
+    .permissions {
+      position: relative;
+      z-index: 1;
+      padding: 80px 0;
+    }
+    .perm-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .perm-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .perm-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .perm-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .perm-icon svg { width: 16px; height: 16px; }
+    .perm-icon.overlay { background: rgba(96, 165, 250, 0.12); color: #60A5FA; }
+    .perm-icon.a11y { background: rgba(192, 132, 252, 0.12); color: #C084FC; }
+    .perm-icon.battery { background: var(--green-glow); color: var(--green); }
+    .perm-card h3 { font-size: 14px; font-weight: 600; color: var(--text); }
+    .perm-card p { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+
+    /* ─── CTA ─────────────────────────────────────────────── */
+    .cta {
+      position: relative;
+      z-index: 1;
+      padding: 100px 0;
+      text-align: center;
+    }
+    .cta-card {
+      background: linear-gradient(135deg, var(--surface) 0%, rgba(29, 191, 115, 0.04) 100%);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 64px 40px;
+      position: relative;
+      overflow: hidden;
+    }
+    .cta-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 200px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--green), transparent);
+    }
+    .cta-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 0%, var(--green-glow2) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .cta h2 {
+      font-size: clamp(28px, 4vw, 44px);
+      font-weight: 800;
+      letter-spacing: -1.5px;
+      margin-bottom: 16px;
+      position: relative;
+    }
+    .cta p {
+      font-size: 17px;
+      color: var(--text-muted);
+      max-width: 440px;
+      margin: 0 auto 32px;
+      line-height: 1.6;
+      position: relative;
+    }
+    .cta-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      position: relative;
+      flex-wrap: wrap;
+    }
+
+    /* ─── Footer ──────────────────────────────────────────── */
+    footer {
+      position: relative;
+      z-index: 1;
+      padding: 40px 0;
+      border-top: 1px solid var(--border);
+    }
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .footer-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .footer-brand svg { width: 20px; height: 20px; }
+    .footer-links { display: flex; gap: 24px; }
+    .footer-links a {
+      font-size: 13px;
+      color: var(--text-dim);
+      transition: color 0.2s;
+    }
+    .footer-links a:hover { color: var(--text-muted); }
+
+    /* ─── Animations ──────────────────────────────────────── */
+    .fade-in {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+    }
+    .fade-in.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .fade-in-delay-1 { transition-delay: 0.1s; }
+    .fade-in-delay-2 { transition-delay: 0.2s; }
+    .fade-in-delay-3 { transition-delay: 0.3s; }
+    .fade-in-delay-4 { transition-delay: 0.4s; }
+    .fade-in-delay-5 { transition-delay: 0.5s; }
+
+    /* ─── Mobile Menu ─────────────────────────────────────── */
+    .mobile-menu {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 99;
+      background: rgba(9, 9, 11, 0.97);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+    }
+    .mobile-menu.open { display: flex; }
+    .mobile-menu a {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text);
+      transition: color 0.2s;
+    }
+    .mobile-menu a:hover { color: var(--green); }
+
+    /* ─── Responsive ──────────────────────────────────────── */
+    @media (max-width: 900px) {
+      .features-grid, .perm-grid { grid-template-columns: repeat(2, 1fr); }
+      .steps-grid { grid-template-columns: 1fr; gap: 32px; }
+      .steps-grid::before { display: none; }
+    }
+    @media (max-width: 640px) {
+      .nav-links { display: none; }
+      .mobile-toggle { display: block; }
+      .features-grid, .perm-grid { grid-template-columns: 1fr; }
+      .hero { padding: 120px 0 60px; }
+      .hero-visual { margin-top: 40px; max-width: 320px; }
+      .proof-stats { gap: 32px; }
+      .cta-card { padding: 40px 24px; }
+      .footer-inner { flex-direction: column; gap: 16px; text-align: center; }
+      .footer-links { justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Background Grid -->
+  <div class="bg-grid"></div>
+
+  <!-- Navigation -->
+  <nav id="nav">
+    <div class="container nav-inner">
+      <a href="#" class="nav-brand">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" fill="#1DBF73"/>
+        </svg>
+        Fiverefresher
+      </a>
+      <div class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="#permissions">Permissions</a>
+        <a href="#download" class="nav-cta">Download</a>
+      </div>
+      <button class="mobile-toggle" onclick="toggleMobileMenu()" aria-label="Menu">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Mobile Menu -->
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="#features" onclick="closeMobileMenu()">Features</a>
+    <a href="#how-it-works" onclick="closeMobileMenu()">How It Works</a>
+    <a href="#permissions" onclick="closeMobileMenu()">Permissions</a>
+    <a href="#download" onclick="closeMobileMenu()">Download</a>
+    <button style="background:none;border:none;color:var(--text-dim);font-size:16px;cursor:pointer;margin-top:20px;display:flex;align-items:center;gap:6px" onclick="closeMobileMenu()" aria-label="Close menu">Close <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+  </div>
+
+<main>
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container">
+      <div class="hero-badge fade-in">
+        <span class="hero-badge-dot"></span>
+        Android App — Now Available
+      </div>
+      <h1 class="fade-in fade-in-delay-1">
+        Stay Visible.<br><span class="green">Get More Orders.</span>
+      </h1>
+      <p class="hero-sub fade-in fade-in-delay-2">
+        Fiverefresher automatically force-stops and relaunches your Fiverr app at random intervals — keeping your profile active and visible to buyers.
+      </p>
+      <div class="hero-actions fade-in fade-in-delay-3">
+        <a href="#download" class="btn-primary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download APK
+        </a>
+        <a href="#how-it-works" class="btn-secondary">
+          Learn More
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </a>
+      </div>
+
+      <!-- Phone Mockup (decorative) -->
+      <div class="hero-visual fade-in fade-in-delay-4" aria-hidden="true">
+        <div class="phone-mockup">
+          <div class="phone-screen">
+            <div class="phone-header">
+              <div class="phone-logo-ring"><div class="phone-logo-dot"></div></div>
+              <span class="phone-title">Fiverefresher</span>
+            </div>
+            <div class="phone-input-row">
+              <div class="phone-input-group">
+                <div class="phone-input-label">MIN</div>
+                <div class="phone-input">
+                  <span class="phone-input-val">60</span>
+                  <span class="phone-input-unit">sec</span>
+                </div>
+              </div>
+              <div class="phone-input-group">
+                <div class="phone-input-label">MAX</div>
+                <div class="phone-input">
+                  <span class="phone-input-val">300</span>
+                  <span class="phone-input-unit">sec</span>
+                </div>
+              </div>
+            </div>
+            <div class="phone-start-btn">
+              <span class="phone-start-dot"></span>
+              START
+            </div>
+            <div class="phone-status">
+              <div class="phone-status-row">
+                <span class="phone-status-dot"></span>
+                <span class="phone-status-text">Running</span>
+              </div>
+              <div class="phone-countdown">
+                <div class="phone-countdown-time" id="heroCountdown">02:34</div>
+                <div class="phone-countdown-sub">UNTIL NEXT REFRESH</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Social Proof -->
+  <section class="social-proof">
+    <div class="container">
+      <p class="fade-in">Built for freelancers who want an edge</p>
+      <div class="proof-stats fade-in fade-in-delay-1">
+        <div class="proof-stat">
+          <span class="proof-stat-num">100%</span>
+          <span class="proof-stat-label">Free to Use</span>
+        </div>
+        <div class="proof-stat">
+          <span class="proof-stat-num">0</span>
+          <span class="proof-stat-label">Data Collected</span>
+        </div>
+        <div class="proof-stat">
+          <span class="proof-stat-num">24/7</span>
+          <span class="proof-stat-label">Background Operation</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="features" id="features">
+    <div class="container">
+      <div class="section-label fade-in">Features</div>
+      <h2 class="section-title fade-in fade-in-delay-1">Everything you need<br>to stay on top</h2>
+      <p class="section-desc fade-in fade-in-delay-2">
+        Designed for freelancers who want to maximize visibility on Fiverr without lifting a finger.
+      </p>
+      <div class="features-grid">
+        <div class="feature-card fade-in">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 9A9 9 0 1 0 17.65 17.65L23 10"/></svg>
+          </div>
+          <h3>Auto Refresh</h3>
+          <p>Periodically force-stops and relaunches the Fiverr app at configurable random intervals.</p>
+        </div>
+        <div class="feature-card fade-in fade-in-delay-1">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <h3>Random Intervals</h3>
+          <p>Set min and max seconds. Each refresh cycle picks a random wait time within your range — natural and undetectable.</p>
+        </div>
+        <div class="feature-card fade-in fade-in-delay-2">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          </div>
+          <h3>Floating Overlay</h3>
+          <p>A minimal countdown timer floats over the Fiverr app so you always know when the next refresh is coming.</p>
+        </div>
+        <div class="feature-card fade-in fade-in-delay-3">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+          </div>
+          <h3>Refresh History</h3>
+          <p>Track every refresh cycle with timestamps and success status. Full visibility into what's happening.</p>
+        </div>
+        <div class="feature-card fade-in fade-in-delay-4">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="6" width="22" height="12" rx="2" ry="2"/><line x1="23" y1="13" x2="23" y2="11"/><path d="M11 10l2 2-2 2"/></svg>
+          </div>
+          <h3>Battery Optimized</h3>
+          <p>Built-in battery whitelist protection ensures Android doesn't kill the service mid-cycle.</p>
+        </div>
+        <div class="feature-card fade-in fade-in-delay-5">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <h3>Privacy First</h3>
+          <p>No accounts, no tracking, no data collection. The app runs entirely on your device — period.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works -->
+  <section class="how-it-works" id="how-it-works">
+    <div class="container">
+      <div class="section-label fade-in">How It Works</div>
+      <h2 class="section-title fade-in fade-in-delay-1">Three simple steps</h2>
+      <p class="section-desc fade-in fade-in-delay-2">
+        Set it up once and let Fiverefresher handle the rest. Your profile stays active while you focus on delivering.
+      </p>
+      <div class="steps-grid">
+        <div class="step-card fade-in">
+          <div class="step-number">1</div>
+          <h3>Set Your Intervals</h3>
+          <p>Choose minimum and maximum seconds between each refresh cycle. The app randomizes within your range.</p>
+        </div>
+        <div class="step-card fade-in fade-in-delay-1">
+          <div class="step-number">2</div>
+          <h3>Grant Permissions</h3>
+          <p>Enable overlay, accessibility, and battery whitelist permissions. One-time setup — takes 30 seconds.</p>
+        </div>
+        <div class="step-card fade-in fade-in-delay-2">
+          <div class="step-number">3</div>
+          <h3>Press Start</h3>
+          <p>Fiverefresher runs in the background, force-stopping and relaunching Fiverr at your chosen intervals.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Permissions -->
+  <section class="permissions" id="permissions">
+    <div class="container">
+      <div class="section-label fade-in">Permissions</div>
+      <h2 class="section-title fade-in fade-in-delay-1">Why each permission<br>is needed</h2>
+      <p class="section-desc fade-in fade-in-delay-2">
+        Fiverefresher only requests the minimum permissions required to function. Here's what each one does.
+      </p>
+      <div class="perm-grid">
+        <div class="perm-card fade-in">
+          <div class="perm-header">
+            <div class="perm-icon overlay">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="16" height="16" rx="2"/><rect x="6" y="6" width="16" height="16" rx="2"/></svg>
+            </div>
+            <h3>Display Over Other Apps</h3>
+          </div>
+          <p>Required to show the countdown timer overlay on top of the Fiverr app so you can track refresh status.</p>
+        </div>
+        <div class="perm-card fade-in fade-in-delay-1">
+          <div class="perm-header">
+            <div class="perm-icon a11y">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+            </div>
+            <h3>Accessibility</h3>
+          </div>
+          <p>Required to force-stop and relaunch the Fiverr app programmatically. This is the core mechanism that enables refreshing.</p>
+        </div>
+        <div class="perm-card fade-in fade-in-delay-2">
+          <div class="perm-header">
+            <div class="perm-icon battery">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+            </div>
+            <h3>Battery Whitelist</h3>
+          </div>
+          <p>Prevents Android from killing the background service. Without this, the system may stop refresh cycles.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta" id="download">
+    <div class="container">
+      <div class="cta-card">
+        <h2 class="fade-in">Ready to stay<br><span style="color:var(--green)">visible?</span></h2>
+        <p class="fade-in fade-in-delay-1">Download Fiverefresher and keep your Fiverr profile active on autopilot.</p>
+        <div class="cta-actions fade-in fade-in-delay-2">
+          <a href="app-release.apk" class="btn-primary" id="downloadBtn" download>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download for Android
+          </a>
+          <span class="fade-in fade-in-delay-3" style="font-size:13px;color:var(--text-dim)">Requires Android 8.0+</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" fill="#1DBF73"/></svg>
+        Fiverefresher
+      </div>
+      <div class="footer-links">
+        <a href="#features">Features</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="#permissions">Permissions</a>
+        <a href="#download">Download</a>
+      </div>
+    </div>
+  </footer>
+</main>
+
+  <script>
+    // ─── Nav Scroll Effect ────────────────────────────────
+    const nav = document.getElementById('nav');
+    window.addEventListener('scroll', () => {
+      nav.classList.toggle('scrolled', window.scrollY > 40);
+    });
+
+    // ─── Intersection Observer for Fade-In ────────────────
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+    document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+    // ─── Hero Countdown Animation ─────────────────────────
+    const countdownEl = document.getElementById('heroCountdown');
+    let countdown = 154; // 2:34
+    setInterval(() => {
+      countdown = countdown <= 0 ? 300 : countdown - 1;
+      const m = String(Math.floor(countdown / 60)).padStart(2, '0');
+      const s = String(countdown % 60).padStart(2, '0');
+      countdownEl.textContent = `${m}:${s}`;
+    }, 1000);
+
+    // ─── Mobile Menu ──────────────────────────────────────
+    function toggleMobileMenu() {
+      document.getElementById('mobileMenu').classList.toggle('open');
+    }
+    function closeMobileMenu() {
+      document.getElementById('mobileMenu').classList.remove('open');
+    }
+
+    // ─── Smooth Scroll for Anchor Links ───────────────────
+    document.querySelectorAll('a[href^="#"]').forEach(a => {
+      a.addEventListener('click', e => {
+        const target = document.querySelector(a.getAttribute('href'));
+        if (target) {
+          e.preventDefault();
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
+  </script>
+</body>
+</html>
